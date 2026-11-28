@@ -1,68 +1,71 @@
 import type { VersionOrRange } from '../types'
 import fs from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import process from 'node:process'
 import { readWantedLockfile } from '@pnpm/lockfile-file'
 import { parseSyml } from '@yarnpkg/parsers'
 
-const npmLockPath = resolve('./package-lock.json')
-const yarnLockPath = resolve('./yarn.lock')
-const pnpmLockPath = resolve('./pnpm-lock.yaml')
-
-export function getDependenciesOfLockfile(packages: { [k: string]: VersionOrRange }) {
-  const npmLock = {
-    path: npmLockPath,
-    read() {
-      const lockfileContent = JSON.parse(fs.readFileSync(this.path, 'utf-8'))
-      let dependencies = lockfileContent.dependencies
-      let packageNamePrefix = ''
-      if (lockfileContent.lockfileVersion > 1) {
-        dependencies = lockfileContent.packages
-        packageNamePrefix = 'node_modules/'
-      }
-      const result: Record<string, VersionOrRange> = {}
-      for (const packageName in packages) {
-        const dependencyKey = packageNamePrefix + packageName
-        if (dependencies[dependencyKey])
-          result[packageName] = { version: dependencies[dependencyKey].version }
-      }
-
-      return result
-    },
+export async function getDependenciesOfLockfile(packages: Record<string, VersionOrRange>, projectPath = process.cwd(), rootPath = projectPath): Promise<Record<string, VersionOrRange>> {
+  let directory = resolve(projectPath)
+  const root = resolve(rootPath)
+  let locks: string[] = []
+  while (true) {
+    locks = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']
+      .map(name => join(directory, name))
+      .filter(path => fs.existsSync(path))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+    if (locks.length || directory === root || dirname(directory) === directory)
+      break
+    directory = dirname(directory)
   }
-  const yarnLock = {
-    path: yarnLockPath,
-    read() {
-      const content = fs.readFileSync(this.path, 'utf-8')
-      const json = parseSyml(content)
-      const result: Record<string, VersionOrRange> = {}
-      for (const packageName in packages)
-        json[`${packageName}@${packages[packageName].range}`] && (result[packageName] = { version: json[`${packageName}@${packages[packageName].range}`].version })
+  if (!locks.length)
+    return {}
 
-      return result
-    },
-  }
-  const pnpmLock = {
-    path: pnpmLockPath,
-    async read() {
-      const content = await readWantedLockfile(resolve(this.path, '..'), { ignoreIncompatible: false })
-      if (content && content.packages) {
-        const packageNames = Object.keys(packages)
-        const result: Record<string, VersionOrRange> = {}
-        for (const depPath in content.packages) {
-          const info = (content.packages as Record<string, any>)[depPath]
-          packageNames.includes(info.name as string) && (result[info.name as string] = { version: info.version })
+  const lockPath = locks[0]
+  const result: Record<string, VersionOrRange> = {}
+  if (lockPath.endsWith('package-lock.json')) {
+    const content = JSON.parse(fs.readFileSync(lockPath, 'utf-8'))
+    for (const name of Object.keys(packages)) {
+      let version: string | undefined
+      if (content.lockfileVersion > 1) {
+        let packageDir = resolve(projectPath)
+        while (true) {
+          const prefix = relative(directory, packageDir).split('\\').join('/')
+          const key = `${prefix ? `${prefix}/` : ''}node_modules/${name}`
+          version = content.packages?.[key]?.version
+          if (version || packageDir === directory)
+            break
+          packageDir = dirname(packageDir)
         }
-        return result
       }
       else {
-        return {}
+        version = content.dependencies?.[name]?.version
       }
-    },
+      if (version)
+        result[name] = { version }
+    }
   }
-
-  const existsLock = [npmLock, yarnLock, pnpmLock]
-    .filter(ele => fs.existsSync(ele.path))
-    .sort((a, b) => fs.lstatSync(b.path).mtimeMs - fs.lstatSync(a.path).mtimeMs)
-
-  return existsLock.length > 0 ? existsLock[0].read() : {}
+  else if (lockPath.endsWith('yarn.lock')) {
+    const content = parseSyml(fs.readFileSync(lockPath, 'utf-8'))
+    for (const [name, info] of Object.entries(packages)) {
+      const selector = `${name}@${info.range}`
+      const key = Object.keys(content).find(key => key.split(/,\s*/).includes(selector))
+      const version = key && content[key]?.version
+      if (typeof version === 'string')
+        result[name] = { version }
+    }
+  }
+  else {
+    const content = await readWantedLockfile(directory, { ignoreIncompatible: false })
+    const importerId = relative(directory, projectPath).split('\\').join('/') || '.'
+    const importer = content?.importers?.[importerId as keyof typeof content.importers]
+    for (const name of Object.keys(packages)) {
+      const reference = importer?.dependencies?.[name] || importer?.devDependencies?.[name]
+      // Peer contexts follow the resolved version in pnpm lockfiles.
+      const version = reference?.split('(')[0]
+      if (version && /^\d+\.\d+\.\d+/.test(version))
+        result[name] = { version }
+    }
+  }
+  return result
 }

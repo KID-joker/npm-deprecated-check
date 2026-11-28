@@ -1,0 +1,3 @@
+interface:
+  display_name: "npm Deprecated Check"
+  short_description: "Check npm deprecations and plan dependency migrations"

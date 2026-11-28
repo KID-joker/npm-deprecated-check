@@ -1,11 +1,19 @@
-import type { CommonOption, PackageOption } from '../types'
-import { checkDependencies } from '../check'
+import type { PackageOption } from '../types'
 import { renderCheckResult } from '../render'
+import { checkPackage } from '../service'
+import { reportError, setCheckExitCode, writeJson } from './output'
 
 export default async function checkSpecified(options: PackageOption) {
-  const { packageName, range, ...restOptions } = options
-  const checkOptions: CommonOption = { ...restOptions, failfast: false }
-  const result = await checkDependencies({ [packageName]: { range } }, checkOptions)
-  renderCheckResult(result)
-  return result
+  try {
+    const result = await checkPackage(options, { silent: options.json })
+    if (options.json)
+      writeJson(result)
+    else
+      renderCheckResult(result)
+    setCheckExitCode(result)
+    return result
+  }
+  catch (cause) {
+    reportError(cause, options.json)
+  }
 }

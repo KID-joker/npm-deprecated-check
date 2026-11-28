@@ -1,5 +1,5 @@
 <h1 align="center">npm-deprecated-check</h1>
-<p align="center">Check for deprecated packages</p>
+<p align="center">Check npm deprecations and Node.js compatibility from the CLI or an agent skill.</p>
 
 ## Preview
 
@@ -7,7 +7,7 @@
 
 ## Requirements
 
-Since version 1.4.0, `npm-deprecated-check` requires Node.js 18 or higher.
+The current version requires Node.js 22 or higher.
 
 ## Install
 
@@ -25,7 +25,72 @@ npm install -g npm-deprecated-check
 - Calculate the minimum Node.js version required across all dependencies.
 - Suggest compatible dependency versions when Node.js version requirements are not met.
 - Check Node.js version compatibility for a project or package when upgrading or downgrading Node.js.
-- MCP Server support: expose tools for external AI agents to consume deprecation data.
+- JSON output for scripts, CI, and coding agents.
+- Agent skill for interpreting findings, researching replacements, and carrying out requested migrations.
+- Optional MCP Server support for clients that consume tools through MCP.
+
+## AI Agent Skill
+
+For coding agents with terminal access, use the bundled [npm-deprecated-check skill](skills/npm-deprecated-check/SKILL.md). It runs the CLI, interprets dependency and Node compatibility results, verifies replacement candidates, and guides requested migrations. The deterministic checking logic stays in the CLI; the skill supplies the workflow.
+
+After installing a release containing the skill and JSON support, install the skill into Codex:
+
+```bash
+npm install -g npm-deprecated-check
+mkdir -p ~/.codex/skills
+cp -R "$(npm root -g)/npm-deprecated-check/skills/npm-deprecated-check" ~/.codex/skills/
+```
+
+From a source checkout, build with `npm run build` and copy `skills/npm-deprecated-check` into your agent's skill directory. Use the built `node /absolute/path/to/npm-deprecated-check/bin/ndc.mjs` when testing unreleased changes.
+
+Example requests:
+
+- "Check this project's deprecated dependencies and recommend maintained replacements."
+- "Check whether this monorepo's dependencies support Node 24."
+- "Replace deprecated dependencies and run the relevant tests."
+
+The skill requires terminal and registry access. MCP remains available for clients that use the MCP protocol.
+
+## JSON Output
+
+All five checking commands accept `--json`. Stdout contains one JSON document without colors, progress spinners, or an additional Node EOL banner:
+
+```bash
+ndc current --json
+ndc current --project-path /absolute/path/to/project --deep --json
+ndc package request --range '^2.88.0' --json
+ndc compat --node 24 --json
+ndc compat esbuild --node 24 --json
+ndc global --manager pnpm --json
+ndc node --json
+```
+
+`current` and `compat` accept `--project-path` (relative or absolute); the default is the current directory. Each project uses its own lockfile, or a parent lockfile within the scan root. Without a matching locked version, the declared range is resolved against registry metadata. Checks cover direct dependencies, not a full transitive dependency or vulnerability audit.
+
+Dependency checks return `packages`, `summary`, `hasDeprecated`, `hasErrors`, `interrupted`, and `nodeVersionSummary`. Project checks also return `projects[]`, each with `projectPath` and its own results. Deep scans retain distinct versions and dependency types across projects; the aggregate counts package occurrences across manifests. Compatibility checks add `targetNodeVersion`. `node --json` returns the runtime's Node EOL status, based on the bundled release schedule.
+
+For example, a dependency result includes:
+
+```json
+{
+  "name": "request",
+  "version": "2.88.2",
+  "deprecated": "request has been deprecated, see https://github.com/request/request/issues/3142",
+  "minimumUpgradeVersion": null,
+  "dependencyType": "production"
+}
+```
+
+`replacementHint`, when present, is extracted from the deprecation message and requires verification. `minimumUpgradeVersion` may be a breaking or prerelease version. `nodeVersionSummary` reports minimum versions; inspect each dependency's `nodeRequirement` for its full supported range. For historical compatibility, `hasDeprecated` also includes Node incompatibilities; use `summary.deprecated` and `summary.nodeIncompatible` to distinguish them.
+
+Exit status:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Check completed; findings alone do not fail the command. |
+| `1` | Retrieval or operational error, or a finding with `--failfast` on `current`/`global`. |
+
+Per-package errors remain in `packages[].error` and contribute to `summary.errors`. Operational failures such as missing or malformed manifests return `{ "error": "..." }`. Command-line usage errors and help continue to use the standard CLI output. `--failfast` stops at the first deprecated or Node-incompatible dependency and still writes the JSON result.
 
 ## Node.js Version Compatibility
 
@@ -178,7 +243,7 @@ Options:
 
 ## MCP Server
 
-`npm-deprecated-check` can run as an MCP (Model Context Protocol) Server, exposing its checking capabilities as tools for AI agents.
+`npm-deprecated-check` can also run as an MCP (Model Context Protocol) Server. CLI and MCP share the same checking services. Existing tool names remain available; workflow guidance lives in the skill rather than `_guidance` fields in tool responses.
 
 ### Start the MCP Server
 
@@ -221,6 +286,7 @@ All tools return structured JSON data. The AI agent can use this data to provide
 - `registry` (optional) — custom npm registry URL
 
 **check_current_project:**
+- `projectPath` (optional) — absolute project root directory; defaults to the server working directory
 - `ignore` (optional) — comma-separated package names to ignore
 - `deep` (optional) — deep inspection for monorepo projects
 - `registry` (optional) — custom npm registry URL

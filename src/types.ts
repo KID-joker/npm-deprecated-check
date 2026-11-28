@@ -1,17 +1,19 @@
 export interface CommonOption {
-  registry: string
-  failfast: boolean
+  registry?: string
+  failfast?: boolean
+  json?: boolean
 }
 
 export interface CurrentOption extends CommonOption {
-  ignore: string
-  deep: boolean
-  verbose: boolean
+  ignore?: string
+  deep?: boolean
+  verbose?: boolean
+  projectPath?: string
 }
 
 export interface GlobalOption extends CommonOption {
-  manager: string
-  ignore: string
+  manager?: string
+  ignore?: string
 }
 
 export interface PackageOption extends Omit<CommonOption, 'failfast'> {
@@ -22,8 +24,9 @@ export interface PackageOption extends Omit<CommonOption, 'failfast'> {
 export interface CompatOption extends CommonOption {
   packageName?: string
   node?: string
-  deep: boolean
-  ignore: string
+  deep?: boolean
+  ignore?: string
+  projectPath?: string
 }
 
 export interface ConfigOption {
@@ -45,6 +48,7 @@ export interface PackageInfo {
   compatibleVersion?: string | null
   nodeRequirement?: string
   dependencyType?: 'production' | 'development'
+  projectPath?: string
 }
 
 export interface PackageVersions {
@@ -99,4 +103,12 @@ export interface NodeStatus {
   codename: string | null
   supported: boolean
   latestVersion: string
+}
+
+export interface ProjectCheckResult extends CheckResult {
+  projectPath: string
+}
+
+export interface ProjectResult extends CheckResult {
+  projects: ProjectCheckResult[]
 }

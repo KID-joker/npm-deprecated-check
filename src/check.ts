@@ -22,8 +22,6 @@ export async function checkDependencies(
 ): Promise<CheckResult> {
   const packageList = Object.keys(dependencies)
   const resultList: PackageInfo[] = []
-  let hasDeprecated = false
-  let hasErrors = false
   let interrupted = false
   const silent = options?.silent ?? false
 
@@ -38,11 +36,7 @@ export async function checkDependencies(
       stopSpinner()
     resultList.push(result)
 
-    if (result.error) {
-      hasErrors = true
-    }
     if (result.deprecated || result.requiredNode) {
-      hasDeprecated = true
       if (config.failfast) {
         interrupted = true
         break
@@ -50,13 +44,16 @@ export async function checkDependencies(
     }
   }
 
-  // Calculate minimum required Node version
+  return summarizePackages(resultList, options?.projectEnginesNode, interrupted)
+}
+
+export function summarizePackages(resultList: PackageInfo[], projectEnginesNode?: string, interrupted = false): CheckResult {
   const minRequiredNode = calculateMinimumNodeVersion(resultList)
   const nodeVersionSummary = (minRequiredNode.production || minRequiredNode.development)
     ? {
         currentNode: process.version,
         minimumRequired: minRequiredNode,
-        projectEnginesNode: options?.projectEnginesNode,
+        projectEnginesNode,
       }
     : null
 
@@ -70,8 +67,8 @@ export async function checkDependencies(
 
   return {
     packages: resultList,
-    hasDeprecated,
-    hasErrors,
+    hasDeprecated: resultList.some(pkg => !!(pkg.deprecated || pkg.requiredNode)),
+    hasErrors: resultList.some(pkg => !!pkg.error),
     interrupted,
     nodeVersionSummary,
     summary,
