@@ -3,6 +3,6 @@
   "version": "0.0.0",
   "license": "MIT",
   "dependencies": {
-    "eslint": "^9.25.1"
+    "semver": "7.7.3"
   }
 }

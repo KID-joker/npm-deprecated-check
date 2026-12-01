@@ -1,9 +1,12 @@
 /* eslint-disable no-control-regex */
 import assert from 'node:assert/strict'
-import { exec } from 'node:child_process'
+import { Buffer } from 'node:buffer'
+import { exec, execFile } from 'node:child_process'
 import path from 'node:path'
+import process from 'node:process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { promisify, stripVTControlCharacters } from 'node:util'
 import { coerce, satisfies } from 'semver'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -30,15 +33,35 @@ test('package tests', async (t) => {
 })
 
 test('shows minimum upgrade version for deprecated package', async (t) => {
-  await t.test('should display minimum upgrade version', (_t, done) => {
-    exec(`node ${cli} package eslint -r 8.57.1`, (_error, stdout, _stderr) => {
-      const match = stdout.match(/Minimum upgrade version[^[]*\[([^\]]+)\]/)
-      const expectedVersion = '9.0.0-alpha.0'
-      const actualVersion = match ? match[1].replace(/\x1B\[[0-9;]*m/g, '').replace(/[0-9;]*m\n\[/, '') : undefined
-      assert.strictEqual(actualVersion, expectedVersion, `Expected version: ${expectedVersion}, Actual version: ${actualVersion}`)
-      assert.ok(match, 'Expected minimum upgrade version to be mentioned.')
-      done()
-    })
+  await t.test('should display minimum upgrade version', async () => {
+    // Deprecation metadata can change even for pinned public package versions.
+    const metadata = {
+      'name': 'upgrade-fixture',
+      'dist-tags': { latest: '2.0.0' },
+      'time': { '1.0.0': '2024-01-01T00:00:00.000Z' },
+      'versions': {
+        '2.0.0': {},
+        '1.1.0': { deprecated: 'Unsupported' },
+        '2.0.0-alpha.0': {},
+        '1.0.0': { deprecated: 'Unsupported' },
+      },
+    }
+    const source = `globalThis.fetch = async () => Response.json(${JSON.stringify(metadata)})`
+    const preload = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      '--import',
+      preload,
+      cli,
+      'package',
+      'upgrade-fixture',
+      '-r',
+      '1.0.0',
+      '--registry',
+      'https://registry.example.test/',
+    ])
+    const match = stripVTControlCharacters(stdout).match(/Minimum upgrade version:\s*\[([^\]]+)\]/)
+    assert.ok(match, 'Expected minimum upgrade version to be mentioned.')
+    assert.equal(match[1], '2.0.0-alpha.0')
   })
 })
 

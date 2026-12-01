@@ -45,7 +45,7 @@
     "dev": "tsx ./src/cli.ts",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

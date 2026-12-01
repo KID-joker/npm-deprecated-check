@@ -36,7 +36,7 @@ async function check(manager, t) {
     })
   })
 
-  await t.test(`check ${manager} compat with --node 14: shows incompatibility for eslint`, (_t, done) => {
+  await t.test(`check ${manager} compat with --node 14: reports target Node compatibility`, (_t, done) => {
     exec(`cd ${deprecatedDir} && node ${cli} compat --node 14`, { timeout: 160000 }, (_error, stdout, _stderr) => {
       assert.ok(requiredNodeRegex.test(stdout) || /Node.*14/.test(stdout), 'Expected "Required node" or Node 14 in output.')
       done()
@@ -70,7 +70,7 @@ test('compat tests', { concurrency: false }, async (t) => {
           fs.writeFileSync(path.join(caseDir, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
         }
 
-        execSync(manager === 'yarn' ? `${manager} install --ignore-scripts --quiet --mutex file --network-concurrency 1` : `${manager} install --quiet`, { cwd: caseDir, stdio: 'inherit', env: { ...process.env, YARN_CACHE_FOLDER: path.join(caseDir, '.yarn-cache') } })
+        execSync(manager === 'yarn' ? `${manager} install --ignore-scripts --quiet --mutex file --network-concurrency 1` : `${manager} install`, { cwd: caseDir, stdio: 'inherit', env: { ...process.env, YARN_CACHE_FOLDER: path.join(caseDir, '.yarn-cache') } })
       }
 
       await check(manager, t)
