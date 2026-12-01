@@ -7,4 +7,11 @@ export default antfu({
   rules: {
     'test/no-import-node-test': 'off',
   },
+}, {
+  // Skill interface metadata uses quoted strings across agent clients.
+  files: ['skills/**/agents/openai.yaml'],
+  rules: {
+    'yaml/plain-scalar': 'off',
+    'yaml/quotes': 'off',
+  },
 })

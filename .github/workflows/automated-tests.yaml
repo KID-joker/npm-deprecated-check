@@ -91,4 +91,4 @@ jobs:
         run: pnpm install --prod
 
       - name: Run tests
-        run: node --run test --test-concurrency=1
+        run: node --run test

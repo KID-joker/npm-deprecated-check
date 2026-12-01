@@ -3,6 +3,7 @@ import process from 'node:process'
 import { coerce, gt, major } from 'semver'
 import { renderNodeStatus } from '../render'
 import nodeReleases from '../schedule.json' assert { type: 'json' }
+import { writeJson } from './output'
 
 interface VersionInfo {
   start: string
@@ -68,8 +69,11 @@ export function getNodeStatus(): NodeStatus {
   }
 }
 
-export default function checkNode() {
+export default function checkNode(options?: { json?: boolean }) {
   const status = getNodeStatus()
-  renderNodeStatus(status)
+  if (options?.json)
+    writeJson(status)
+  else
+    renderNodeStatus(status)
   return status
 }

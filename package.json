@@ -20,7 +20,9 @@
     "dependencies",
     "deprecated",
     "mcp",
-    "mcp-server"
+    "mcp-server",
+    "agent-skill",
+    "node-compatibility"
   ],
   "main": "dist/cli.mjs",
   "module": "dist/cli.mjs",
@@ -29,7 +31,9 @@
     "npm-deprecated-check": "bin/ndc.mjs"
   },
   "files": [
-    "dist"
+    "bin",
+    "dist",
+    "skills"
   ],
   "engines": {
     "node": ">=22"
@@ -41,7 +45,7 @@
     "dev": "tsx ./src/cli.ts",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

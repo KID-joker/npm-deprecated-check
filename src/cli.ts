@@ -13,6 +13,8 @@ import checkPackage from './io/package'
 export { checkCurrent, checkGlobal, checkNode, checkPackage }
 
 const registryOption = new Option('--registry <value>', 'specify registry URL')
+const jsonOption = new Option('--json', 'output a single JSON result without terminal formatting')
+const projectPathOption = new Option('--project-path <path>', 'project root directory (defaults to current directory)')
 
 program
   .version(`npm-deprecated-check ${version}`)
@@ -21,8 +23,9 @@ program
 program
   .command('node')
   .description('check if used node version is deprecated (reached End Of Life)')
-  .action(() => {
-    checkNode()
+  .addOption(jsonOption)
+  .action((options: { json?: boolean }) => {
+    checkNode(options)
   })
 
 program
@@ -33,9 +36,12 @@ program
   .addOption(new Option('--deep', 'deep inspection for monorepo projects'))
   .addOption(new Option('--verbose', 'show detailed Node version compatibility information'))
   .addOption(registryOption)
-  .action((option: CurrentOption) => {
-    checkNode()
-    checkCurrent(option)
+  .addOption(jsonOption)
+  .addOption(projectPathOption)
+  .action(async (option: CurrentOption) => {
+    if (!option.json)
+      checkNode()
+    await checkCurrent(option)
   })
 
 program
@@ -45,9 +51,11 @@ program
   .addOption(new Option('--ignore <value>', 'ignore specific packages'))
   .addOption(new Option('--failfast', 'exit the program if it has been deprecated'))
   .addOption(registryOption)
-  .action((globalOption: GlobalOption) => {
-    checkNode()
-    checkGlobal(globalOption)
+  .addOption(jsonOption)
+  .action(async (globalOption: GlobalOption) => {
+    if (!globalOption.json)
+      checkNode()
+    await checkGlobal(globalOption)
   })
 
 program
@@ -55,12 +63,13 @@ program
   .description('check for specified package')
   .addOption(new Option('-r, --range <value>', 'check specified versions'))
   .addOption(registryOption)
-  .action((packageName: string, option: { range?: string } & Omit<CommonOption, 'failfast'>) => {
+  .addOption(jsonOption)
+  .action(async (packageName: string, option: { range?: string } & Omit<CommonOption, 'failfast'>) => {
     const packageOption: PackageOption = {
       packageName,
       ...option,
     }
-    checkPackage(packageOption)
+    await checkPackage(packageOption)
   })
 
 program
@@ -70,12 +79,14 @@ program
   .addOption(new Option('--deep', 'deep inspection for monorepo projects'))
   .addOption(new Option('--ignore <value>', 'ignore specific packages'))
   .addOption(registryOption)
-  .action((packageName: string | undefined, option: any) => {
+  .addOption(jsonOption)
+  .addOption(projectPathOption)
+  .action(async (packageName: string | undefined, option: CompatOption) => {
     const compatOption: CompatOption = {
       ...option,
       packageName,
     }
-    checkCompat(compatOption)
+    await checkCompat(compatOption)
   })
 
 program
@@ -105,5 +116,5 @@ if (process.argv.includes('--mcp')) {
   import('./mcp').then(m => m.startServer())
 }
 else {
-  program.parse(process.argv)
+  program.parseAsync(process.argv)
 }

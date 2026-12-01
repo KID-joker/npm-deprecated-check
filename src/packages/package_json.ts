@@ -1,17 +1,17 @@
 import type { VersionOrRange } from '../types'
 import { existsSync, readFileSync } from 'node:fs'
-import { error } from '../utils/console'
 import { formatDependencies } from '../utils/format'
 
-export function getDependenciesOfPackageJson(packageJsonPath: string): { dependencies: Record<string, VersionOrRange>, devDependencies: Record<string, VersionOrRange> } | void {
+export function getDependenciesOfPackageJson(packageJsonPath: string): { dependencies: Record<string, VersionOrRange>, devDependencies: Record<string, VersionOrRange>, projectEnginesNode?: string } {
   if (!existsSync(packageJsonPath))
-    return error('package.json does not exist in the current path, please execute it under the correct project path.')
+    throw new Error(`No package.json found at: ${packageJsonPath}`)
 
   const packageJsonContent = readFileSync(packageJsonPath, 'utf-8')
-  const { dependencies, devDependencies } = JSON.parse(packageJsonContent)
+  const { dependencies, devDependencies, engines } = JSON.parse(packageJsonContent)
 
   return {
     dependencies: formatDependencies(dependencies),
     devDependencies: formatDependencies(devDependencies),
+    projectEnginesNode: engines?.node,
   }
 }
