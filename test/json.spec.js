@@ -207,6 +207,27 @@ sample-dep@*, sample-dep@^1.0.0:
   assert.equal(data.packages[0].version, '1.0.0')
 })
 
+test('Yarn Berry resolves npm selectors and scoped packages from the lockfile', async (t) => {
+  const dir = await fixture(t)
+  await manifest(dir, { dependencies: { 'sample-dep': '*', '@scope/sample-dep': '^1.0.0' } })
+  await writeFile(path.join(dir, 'yarn.lock'), `__metadata:
+  version: 8
+
+"sample-dep@npm:*, sample-dep@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "sample-dep@npm:1.0.0"
+
+"@scope/sample-dep@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "@scope/sample-dep@npm:1.0.0"
+`)
+  const { code, data } = await run(['current', '--project-path', dir, '--json', '--registry', registry])
+  assert.equal(code, 0)
+  assert.equal(data.summary.total, 2)
+  assert.equal(data.summary.deprecated, 2)
+  assert.ok(data.packages.every(pkg => pkg.version === '1.0.0'))
+})
+
 test('compat JSON distinguishes incompatibility from failed retrieval', async () => {
   const incompatible = await run(['compat', 'sample-dep', '--node', '18', '--json', '--registry', registry])
   assert.equal(incompatible.code, 0)

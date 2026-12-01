@@ -1,7 +1,7 @@
 {
   "name": "npm-deprecated-check",
   "type": "module",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Check for deprecated packages",
   "author": "KID-joker <kid_joker@126.com>",
   "contributors": [
@@ -27,7 +27,8 @@
   "main": "dist/cli.mjs",
   "module": "dist/cli.mjs",
   "bin": {
-    "ndc": "bin/ndc.mjs"
+    "ndc": "bin/ndc.mjs",
+    "npm-deprecated-check": "bin/ndc.mjs"
   },
   "files": [
     "bin",

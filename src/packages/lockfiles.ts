@@ -48,8 +48,8 @@ export async function getDependenciesOfLockfile(packages: Record<string, Version
   else if (lockPath.endsWith('yarn.lock')) {
     const content = parseSyml(fs.readFileSync(lockPath, 'utf-8'))
     for (const [name, info] of Object.entries(packages)) {
-      const selector = `${name}@${info.range}`
-      const key = Object.keys(content).find(key => key.split(/,\s*/).includes(selector))
+      const selectors = new Set([`${name}@${info.range}`, `${name}@npm:${info.range}`])
+      const key = Object.keys(content).find(key => key.split(/,\s*/).some(selector => selectors.has(selector)))
       const version = key && content[key]?.version
       if (typeof version === 'string')
         result[name] = { version }
