@@ -70,6 +70,10 @@ test('current tests', { concurrency: false }, async (t) => {
           fs.writeFileSync(destFile, JSON.stringify(pkgJson, null, 2))
           fs.writeFileSync(path.join(caseDir, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
         }
+        if (manager === 'pnpm') {
+          // Keep fixture installs separate from the repository's workspace.
+          fs.writeFileSync(path.join(caseDir, 'pnpm-workspace.yaml'), 'packages:\n  - .\n')
+        }
 
         execSync(manager === 'yarn' ? `${manager} install --ignore-scripts --quiet --mutex file --network-concurrency 1` : `${manager} install`, { cwd: caseDir, stdio: 'inherit', env: { ...process.env, YARN_CACHE_FOLDER: path.join(caseDir, '.yarn-cache') } })
       }
