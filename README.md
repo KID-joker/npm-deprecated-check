@@ -27,7 +27,6 @@ npm install -g npm-deprecated-check
 - Check Node.js version compatibility for a project or package when upgrading or downgrading Node.js.
 - JSON output for scripts, CI, and coding agents.
 - Agent skill for interpreting findings, researching replacements, and carrying out requested migrations.
-- Optional MCP Server support for clients that consume tools through MCP.
 
 ## AI Agent Skill
 
@@ -49,7 +48,7 @@ Example requests:
 - "Check whether this monorepo's dependencies support Node 24."
 - "Replace deprecated dependencies and run the relevant tests."
 
-The skill requires terminal and registry access. MCP remains available for clients that use the MCP protocol.
+The skill requires terminal and registry access.
 
 ## JSON Output
 
@@ -240,86 +239,6 @@ Options:
   -d, --delete <path>       delete option from config
   -l, --list                list all options
 ```
-
-## MCP Server
-
-`npm-deprecated-check` can also run as an MCP (Model Context Protocol) Server. CLI and MCP share the same checking services. Existing tool names remain available; workflow guidance lives in the skill rather than `_guidance` fields in tool responses.
-
-### Start the MCP Server
-
-```bash
-npx -y npm-deprecated-check --mcp
-```
-
-### Client Configuration
-
-**Claude Desktop / OpenCode (recommended: global install):**
-
-```json
-{
-  "mcpServers": {
-    "npm-deprecated-check": {
-      "command": "npm-deprecated-check",
-      "args": ["--mcp"]
-    }
-  }
-}
-```
-
-> Install globally first: `npm install -g npm-deprecated-check`
-
-**Claude Desktop / OpenCode (npx):**
-
-```json
-{
-  "mcpServers": {
-    "npm-deprecated-check": {
-      "command": "npx",
-      "args": ["-y", "npm-deprecated-check", "--mcp"]
-    }
-  }
-}
-```
-
-### Available Tools
-
-| Tool | Description |
-|------|-------------|
-| `check_package` | Check if a specific npm package is deprecated |
-| `check_current_project` | Check all dependencies of the current project |
-| `check_global` | Check globally installed packages |
-| `check_node` | Check if the current Node.js version has reached EOL |
-| `check_compat` | Check Node.js version compatibility for a project or package |
-
-All tools return structured JSON data. The AI agent can use this data to provide recommendations, suggest alternatives, or generate reports.
-
-### Tool Parameters
-
-**check_package:**
-- `packageName` (required) — npm package name
-- `range` (optional) — version range, e.g. `"^1.0.0"`
-- `registry` (optional) — custom npm registry URL
-
-**check_current_project:**
-- `projectPath` (optional) — absolute project root directory; defaults to the server working directory
-- `ignore` (optional) — comma-separated package names to ignore
-- `deep` (optional) — deep inspection for monorepo projects
-- `registry` (optional) — custom npm registry URL
-
-**check_global:**
-- `manager` (optional) — package manager: `"npm"`, `"yarn"`, or `"pnpm"` (default: `"npm"`)
-- `ignore` (optional) — comma-separated package names to ignore
-- `registry` (optional) — custom npm registry URL
-
-**check_node:** No parameters.
-
-**check_compat:**
-- `packageName` (optional) — npm package name. If not provided, checks the current project
-- `nodeVersion` (optional) — target Node.js version (e.g. `"18"`, `"20.11.0"`). Defaults to current Node version
-- `projectPath` (optional) — absolute path to project root (only used when `packageName` is not provided)
-- `deep` (optional) — deep inspection for monorepo projects
-- `ignore` (optional) — comma-separated package names to ignore
-- `registry` (optional) — custom npm registry URL
 
 ## Credits
 
