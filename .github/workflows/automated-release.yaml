@@ -42,6 +42,16 @@ jobs:
           fetch-depth: 0
           # main's update rules require a repository administrator to bypass them.
           token: ${{ secrets.RELEASE_TOKEN }}
+
+      - name: Check release push access
+        run: |
+          # Verify Git write authentication without changing remote refs.
+          # Branch rules are still enforced when the version commit is pushed.
+          if ! git push --dry-run origin HEAD:refs/heads/main; then
+            echo "::error::Release push preflight failed. Check RELEASE_TOKEN repository access and Contents read/write permission, and review main's update rules."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
         with:
           version: latest
