@@ -121,6 +121,22 @@ test('project path selects its lockfile instead of the CLI working directory', a
   assert.equal(failed.data.interrupted, true)
 })
 
+test('npm aliases use the target package and preserve the locked version', async (t) => {
+  const dir = await fixture(t)
+  await manifest(dir, { devDependencies: { 'aliased-dep': 'npm:sample-dep@^1.0.0' } })
+  await writeFile(path.join(dir, 'package-lock.json'), JSON.stringify({
+    lockfileVersion: 3,
+    packages: { 'node_modules/aliased-dep': { version: '1.0.0' } },
+  }))
+  const result = await run(['current', '--project-path', dir, '--registry', registry, '--json'])
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  assert.equal(result.data.summary.errors, 0)
+  assert.equal(result.data.packages[0].name, 'sample-dep')
+  assert.equal(result.data.packages[0].version, '1.0.0')
+  assert.equal(result.data.packages[0].dependencyType, 'development')
+})
+
 test('deep JSON keeps different workspace resolutions and aggregates results once', async (t) => {
   const dir = await fixture(t)
   await manifest(dir, {})
