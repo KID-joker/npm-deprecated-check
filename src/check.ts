@@ -28,7 +28,7 @@ export async function checkDependencies(
   for (const packageName of packageList) {
     if (!silent)
       startSpinner()
-    const result = await getPackageInfo(packageName, dependencies[packageName], config, options?.targetNodeVersion)
+    const result = await getPackageInfo(dependencies[packageName].name || packageName, dependencies[packageName], config, options?.targetNodeVersion)
     if (options?.dependencyTypes && options.dependencyTypes[packageName]) {
       result.dependencyType = options.dependencyTypes[packageName]
     }
