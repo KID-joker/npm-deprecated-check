@@ -68,6 +68,7 @@ export interface PackageVersions {
 }
 
 export interface VersionOrRange {
+  name?: string
   version?: string
   range?: string
 }
